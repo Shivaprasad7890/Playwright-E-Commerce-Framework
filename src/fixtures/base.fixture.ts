@@ -10,15 +10,16 @@ type ApplicationFixtures = {
 
 export const test = base.extend<ApplicationFixtures>({
   loginPage: async ({ page }, use) => {
-    const loginPage = new LoginPage(page);
+    const loginPageObject = new LoginPage(page);
+    await loginPageObject.open();
     console.log("LoginPage instance created ...");
-    await use(loginPage);
+    await use(loginPageObject);
   },
 
   myAccountPage: async ({ page }, use) => {
-    const myAccountPage = new MyAccountPage(page);
+    const myAccountPageObject = new MyAccountPage(page);
     console.log("MyAccountPage instance created ...");
-    await use(myAccountPage);
+    await use(myAccountPageObject);
   },
 });
 

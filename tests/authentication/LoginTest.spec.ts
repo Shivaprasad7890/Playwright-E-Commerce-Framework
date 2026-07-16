@@ -6,7 +6,6 @@ test.describe("Login Tests", () => {
     "TC_001_Verify that user is able to login with valid credentials",
     { tag: "@smoke" },
     async ({ loginPage, myAccountPage }) => {
-      await loginPage.open();
       await loginPage.login("shivaprasad368@gmail.com", "Muruga@7890");
       // Add assertions to verify successful login
       const myAccountText = await myAccountPage.getMyAccountText();
