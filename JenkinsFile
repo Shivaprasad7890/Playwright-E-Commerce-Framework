@@ -1,0 +1,134 @@
+pipeline {
+
+    //Execute on any available Jenkins Agent
+    agent any
+
+    // Adding project specific parameters to the Jenkins Pipeline
+      parameters {
+
+        choice(
+            name: 'TEST_SUITE',
+            choices: ['smoke', 'regression'],
+            description: 'Select Test Suite'
+        )
+
+        choice(
+            name: 'BROWSER',
+            choices: ['chromium', 'firefox', 'webkit'],
+            description: 'Select Browser'
+        )
+
+        choice(
+            name: 'HEADLESS',
+            choices: ['false', 'true'],
+            description: 'Run in Headless Mode'
+        )
+
+        choice(
+            name: 'WORKERS',
+            choices: ['1', '2', '4'],
+            description: 'Number of Workers'
+        )
+    }
+
+    stages {
+
+        stage('Checkout') {
+
+            steps {
+                echo 'Repository checkout completed successfully.'
+            }
+
+        }
+
+        stage('Load Node Environment') {
+
+            steps {
+
+                sh '''
+                    echo "========================================"
+                    echo "Loading Node Environment"
+                    echo "========================================"
+
+                    export NVM_DIR="$HOME/.nvm"
+                    source "$NVM_DIR/nvm.sh"
+
+                    echo "Node Version : $(node -v)"
+                    echo "NPM Version  : $(npm -v)"
+                '''
+
+            }
+
+        }
+
+        stage('Install Dependencies') {
+
+            steps {
+
+                sh '''
+                    export NVM_DIR="$HOME/.nvm"
+                    source "$NVM_DIR/nvm.sh"
+
+                    npm ci
+                '''
+
+            }
+
+        }
+
+        stage('Run Playwright Tests') {
+
+            steps {
+
+                sh '''
+                    export NVM_DIR="$HOME/.nvm"
+                    source "$NVM_DIR/nvm.sh"
+
+                    chmod +x scripts/run-ci-playwright.sh
+                    ./scripts/run-ci-playwright.sh
+                '''
+
+            }
+
+        }
+
+    }
+
+    post {
+        // always block will be executed regardless of the pipeline result (success, failure, or aborted)
+        always {
+
+            echo "========================================"
+            echo "Pipeline execution completed."
+            echo "========================================"
+            
+            // Adding HTML report, JUnit report, & Allure report to the Jenkins build
+            publishHTML([
+                    allowMissing: false,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'my-execution-reports',
+                    reportFiles: 'index.html',
+                    reportName: 'Playwright HTML Report'
+            ])
+
+            junit 'my-junit-reports/test-results.xml'
+
+            allure(
+                includeProperties: false,
+                jdk: '',
+                results: [[path: 'allure-results']]
+            )
+        }
+
+        success {
+            echo "Pipeline Executed successfully."
+        }
+
+        failure {
+            echo "Pipeline Execution failed."
+        }
+
+    }
+
+}
